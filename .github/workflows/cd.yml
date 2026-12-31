@@ -12,6 +12,12 @@ permissions:
   id-token: write
   contents: read
 
+# Queue deploys instead of running them side by side, so an older run can't
+# finish last and leave an older image live.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: build and deploy
@@ -21,11 +27,13 @@ jobs:
     env:
       REGION: us-west1
       SERVICE: flowers-api
-      IMAGE: us-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/flowers/api:${{ github.event.workflow_run.head_sha }}
 
     steps:
+      - name: Set image name
+        run: echo "IMAGE=$REGION-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/flowers/api:${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_ENV"
+
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
@@ -40,7 +48,7 @@ jobs:
 
       - name: Build and push docker image
         run: |
-          gcloud auth configure-docker us-west1-docker.pkg.dev --quiet
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
 

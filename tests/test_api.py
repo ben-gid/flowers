@@ -120,6 +120,18 @@ def test_classify_image_too_small(loaded_state):
     assert "too small" in r.json()["detail"].lower()
 
 
+def test_classify_image_too_many_pixels(loaded_state, monkeypatch):
+    # lower the cap so the test doesn't need a 50 MP image
+    monkeypatch.setattr("api.app.v2.utils.dependencies.MAX_IMG_PIXELS", 300 * 300)
+    with TestClient(app) as client:
+        r = client.post(
+            "/classify",
+            files={"file": ("big.jpg", _make_jpeg(400, 400), "image/jpeg")},
+        )
+    assert r.status_code == 400
+    assert "too large" in r.json()["detail"].lower()
+
+
 def test_classify_file_too_large(loaded_state):
     large = b"0" * (6 * 1024 * 1024)  # 6 MB > 5 MB limit
     with TestClient(app) as client:

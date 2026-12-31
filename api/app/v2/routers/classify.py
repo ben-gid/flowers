@@ -26,6 +26,9 @@ async def demo():
 
 
 @router.post("/classify", response_model=PredictionResponse)
+# Deliberately async: inference runs on the event loop, so requests are handled
+# one at a time and peak memory stays predictable on one Cloud Run instance.
+# A plain `def` would move it to a threadpool and run requests in parallel.
 async def classify(valid_img: ValidatedImage = Depends(validate_and_convert_file)):
     if state.transform is None:
         raise HTTPException(status_code=500, detail="app state transform wasn't loaded")

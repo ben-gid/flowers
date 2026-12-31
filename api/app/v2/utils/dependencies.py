@@ -11,6 +11,9 @@ logger = logging.getLogger("api_v2")
 
 MIN_IMG_SIZE = 224
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5mb limit
+# A small, highly compressed file can still decode to a huge image; 50 MP of RGB
+# is ~150 MB, which keeps the worst case well inside Cloud Run's 1Gi limit.
+MAX_IMG_PIXELS = 50_000_000
 IMG_EXT = ["image/jpeg", "image/png", "image/jpg"]
 
 
@@ -35,9 +38,25 @@ async def validate_and_convert_file(
     # read file to memory
     file_contents = await file.read()
 
-    # convert to PIL image
+    # open lazily (header only) so the pixel cap is checked before decoding
     try:
-        img = Image.open(io.BytesIO(file_contents)).convert("RGB")
+        img = Image.open(io.BytesIO(file_contents))
+    except Exception as e:
+        logger.warning(f"Invalid image file: {str(e)}")
+        raise HTTPException(
+            status_code=400, detail=f"Invalid file type. Allowed: {IMG_EXT}"
+        ) from e
+
+    if img.size[0] * img.size[1] > MAX_IMG_PIXELS:
+        logger.warning(f"Image too large. Maximum pixels: {MAX_IMG_PIXELS}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Image too large. Maximum: {MAX_IMG_PIXELS // 10**6} megapixels",
+        )
+
+    # decode; a truncated or corrupt file only fails here
+    try:
+        img = img.convert("RGB")
     except Exception as e:
         logger.warning(f"Invalid image file: {str(e)}")
         raise HTTPException(
