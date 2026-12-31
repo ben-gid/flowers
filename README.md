@@ -1,8 +1,11 @@
 ![CI Status](https://github.com/ben-gid/flowers/actions/workflows/ci.yml/badge.svg)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://flowers.bengid.dev/demo)
 
 # Flower Classification API 🌸
 
 Oxford-102 flower classification (102 classes) on PyTorch Lightning, served via FastAPI. Full lifecycle: custom dataset, a CNN from scratch, transfer learning across 11 backbones tracked in MLflow, and a REST API shipped in Docker.
+
+**Live demo:** [flowers.bengid.dev/demo](https://flowers.bengid.dev/demo)
 
 **Best result:** fine-tuned **ViT-B/16** — 0.9837 accuracy / 0.9722 macro-F1 on a held-out test split. **ConvNeXt-Tiny** (0.9821 / 0.9694) is the serving default: a third of the weights for 0.3pp of F1.
 
@@ -170,17 +173,17 @@ Checkpoints land in `models_checkpoints/` as `{model}-epoch={n}-val_acc={acc}-{r
 | `/classify` | POST | Classify an uploaded image |
 | `/health` | GET | Reports loaded model / transform status |
 
-Weights are pulled from HF Hub on startup (cached by `hf_hub_download`) and held in the `AppState` singleton for the process lifetime. Validation is enforced by the `validate_and_convert_file` dependency: JPEG/PNG only (400), ≤ 5 MB (413), ≥ 224×224 (400).
+Locally, weights are pulled from HF Hub on startup (cached by `hf_hub_download`); the Docker image bakes them in at build time and runs offline. Either way they're held in the `AppState` singleton for the process lifetime. Validation is enforced by the `validate_and_convert_file` dependency: JPEG/PNG only (400), ≤ 5 MB (413), ≥ 224×224 (400).
 
 ```bash
-curl -X POST 'http://localhost:8000/classify' -F 'file=@rose.jpg'
+curl -X POST 'https://flowers.bengid.dev/classify' -F 'file=@rose.jpg'
 ```
 
 ```json
 {"filename": "rose.jpg", "content_type": "image/jpeg", "prediction": "rose", "confidence": 0.97}
 ```
 
-Interactive docs at [http://localhost:8000/docs](http://localhost:8000/docs).
+Interactive docs at [flowers.bengid.dev/docs](https://flowers.bengid.dev/docs) (or `http://localhost:8000/docs` when running locally). The live API runs on Google Cloud Run, deployed by `.github/workflows/cd.yml` after CI passes on `main`.
 
 | Env var | Default | Description |
 |---|---|---|
