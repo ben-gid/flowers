@@ -985,6 +985,13 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+docker = [
+    { name = "fastapi", extra = ["standard"] },
+    { name = "huggingface-hub" },
+    { name = "pillow" },
+    { name = "safetensors" },
+    { name = "scikit-learn" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1012,6 +1019,13 @@ dev = [
     { name = "pyright", specifier = ">=1.1.396" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "ruff", specifier = ">=0.9.9" },
+]
+docker = [
+    { name = "fastapi", extras = ["standard"], specifier = ">=0.131.0" },
+    { name = "huggingface-hub", specifier = ">=1.5.0" },
+    { name = "pillow", specifier = ">=12.1.1" },
+    { name = "safetensors", specifier = ">=0.8.0" },
+    { name = "scikit-learn", specifier = ">=1.8.0" },
 ]
 
 [[package]]
