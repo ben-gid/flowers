@@ -1,0 +1,58 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'notebooks/**'
+      - 'train/**'
+      - 'api/app/v1/**'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: build and deploy
+    runs-on: ubuntu-latest
+
+    env:
+      REGION: us-west1
+      SERVICE: flowers-api
+      IMAGE: us-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/flowers/api:${{ github.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via OIDC
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push docker image
+        run: |
+          gcloud auth configure-docker us-west1-docker.pkg.dev --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      # min 0 = no charge while idle; max 1 = ceiling on the bill.
+      # 1Gi: peak was ~480MB locally over 3 classifies.
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "$REGION" \
+            --image "$IMAGE" \
+            --service-account "api-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
+            --cpu 1 --memory 1Gi --cpu-boost --cpu-throttling \
+            --min-instances 0 --max-instances 1 \
+            --port 8000 \
+            --allow-unauthenticated
