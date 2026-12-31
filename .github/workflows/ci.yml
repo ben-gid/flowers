@@ -3,6 +3,11 @@ name: CI
 on:
   push:
     branches: [main, hf-release]
+    # Docs-only pushes skip CI, and so skip the CD deploy that follows it.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'notebooks/**'
   pull_request:
     branches: [main, hf-release]
 

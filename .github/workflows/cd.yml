@@ -1,6 +1,7 @@
 name: CD
 
 # Deploy only after CI (lint, typecheck, tests, docker build) passes on main.
+# CI skips docs-only pushes (paths-ignore in ci.yml), so those never deploy.
 on:
   workflow_run:
     workflows: [CI]
