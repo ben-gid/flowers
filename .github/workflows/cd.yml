@@ -1,14 +1,11 @@
 name: CD
 
+# Deploy only after CI (lint, typecheck, tests, docker build) passes on main.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'notebooks/**'
-      - 'train/**'
-      - 'api/app/v1/**'
 
 permissions:
   id-token: write
@@ -17,16 +14,19 @@ permissions:
 jobs:
   deploy:
     name: build and deploy
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
 
     env:
       REGION: us-west1
       SERVICE: flowers-api
-      IMAGE: us-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/flowers/api:${{ github.sha }}
+      IMAGE: us-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/flowers/api:${{ github.event.workflow_run.head_sha }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Authenticate to Google Cloud via OIDC
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
